@@ -1,5 +1,5 @@
 import {config} from './config.mjs';
-import {compactStarSky,starOpacity,starSizeScale,basis,clamp,handProjection,horizontal,lerp,project,rad,vec,wrap,angular} from './astronomy.mjs';
+import {compactStarSky,planisphereStarOpacity,starOpacity,starSizeScale,basis,clamp,handProjection,horizontal,lerp,project,rad,vec,wrap,angular} from './astronomy.mjs';
 import {stars,starById} from './catalog.mjs';
 import {directions,enemyPath,raisedAmount,towerPosition,towerStage} from './game.mjs';
 import {emblems} from '../data/emblems.mjs';
@@ -311,7 +311,7 @@ export class Renderer {
         const s=stars[i],v=g.sky.positions[i];
         if(v[1]<=0||(!s.exception&&s.mag>config.visualMagnitude))continue;
         const p=map(v);
-        ctx.globalAlpha=starOpacity(s.alpha,this.compactStars,this.lastView.starBrightness);
+        ctx.globalAlpha=planisphereStarOpacity*starOpacity(s.alpha,this.compactStars,this.lastView.starBrightness);
         fill(ctx,p.x,p.y,s.size*.49*this.starScale,'#cfdef2');
       }
       ctx.globalAlpha=1;
@@ -320,7 +320,7 @@ export class Renderer {
         if(keys.has(con.id))continue;keys.add(con.id);
         const col=con.sunken?'#69819b66':ACTIVE[con.state];
         const active=Boolean(ACTIVE[con.state])&&!con.sunken;
-        if(active)ctx.globalAlpha=.65+.35*Math.sin(g.elapsed*9+1);
+        ctx.globalAlpha=planisphereStarOpacity*(active?.65+.35*Math.sin(g.elapsed*9+1):1);
         this.figure(con,g,map,active?col:'#719bbb58',active);
         if(active){
           const p=map(con.center);
@@ -333,7 +333,7 @@ export class Renderer {
       if(p0){
         const map=v=>{const p=project(v,p0.template);return p&&{x:p.x*f,y:p.y*f/sy};};
         const col=ACTIVE[p0.state]||'#c7d7ef';
-        ctx.globalAlpha=.62+.38*Math.max(g.quality,.35+.32*Math.sin(g.elapsed*8));
+        ctx.globalAlpha=planisphereStarOpacity*(.62+.38*Math.max(g.quality,.35+.32*Math.sin(g.elapsed*8)));
         this.figure(p0,g,map,col,true);
         ctx.globalAlpha=1;
       }

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {config,seasons} from '../src/config.mjs';
-import {compactStarSky,starOpacity,starSizeScale,alignment,angular,basis,center,delta,equatorialOfDate,handProjection,horizontal,night,project,sidereal,starLight,sun,transform,vec} from '../src/astronomy.mjs';
+import {compactStarSky,planisphereStarOpacity,starOpacity,starSizeScale,alignment,angular,basis,center,delta,equatorialOfDate,handProjection,horizontal,night,project,sidereal,starLight,sun,transform,vec} from '../src/astronomy.mjs';
 import {Game,bossStats,enemyPath,towerPosition,towerStage,towerTarget} from '../src/game.mjs';
 import {constellations,stars,starById} from '../src/catalog.mjs';
 import {lore,patterns} from '../data/encyclopedia.mjs';
@@ -55,7 +55,9 @@ test('Compact displays amplify faint stars and preserve the magnitude ordering',
   assert.equal(compactStarSky(844,390),true);
   assert.equal(compactStarSky(768,1024),false);
   const faint=starLight(4,0), bright=starLight(1,0);
-  assert.ok(starOpacity(faint.alpha,true)>.74);
+  const previousMobile75=1-(1-faint.alpha)**(4.2*.75);
+  assert.ok(Math.abs(starOpacity(faint.alpha,true)-previousMobile75)<1e-12);
+  assert.ok(planisphereStarOpacity*starOpacity(faint.alpha,true)<starOpacity(faint.alpha,true));
   assert.ok(starOpacity(bright.alpha,true)>starOpacity(faint.alpha,true));
   assert.equal(starOpacity(faint.alpha,false),faint.alpha);
   assert.equal(starSizeScale(true),2.8);
