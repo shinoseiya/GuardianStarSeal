@@ -221,14 +221,21 @@ test('Boss scale snapshots seal outcomes and all four seasons have a source near
     assert.equal(g.result,'complete');
   }
 });
-test('Unattended autumn and winter towers fall before 04:00 on representative waves',()=>{
-  for(const [season,seed] of [['autumn',112],['autumn',201],['winter',112],['winter',578]]){
+test('Unattended towers fall before midnight in all seasons on representative waves',()=>{
+  for(const [season,seed] of [['spring',112],['summer',58],['autumn',201],['winter',7927],['winter',126]]){
     const g=new Game(season,()=>{},seeded(seed));
-    const cutoff=Date.parse(seasons[season].date+'T04:00:00+09:00')+86400000;
+    const cutoff=Date.parse(seasons[season].date+'T00:00:00+09:00')+86400000;
     while(!g.result&&g.ms<cutoff)g.step(.22);
     assert.equal(g.result,'loss',season+' '+seed);
     assert.ok(g.ms<cutoff);
   }
+});
+test('A successful interception leaves a longer seal window than a tower impact',()=>{
+  const g=create(),c=first(g);
+  g.spawn(c);g.resolve(c.enemy,false);
+  assert.equal(c.until,g.elapsed+7);
+  g.spawn(c);g.resolve(c.enemy,true);
+  assert.equal(c.until,g.elapsed+11.5);
 });
 test('An unsealed boss wave removes 80 HP from the impacted tower, subject to wards',()=>{
   const notices=[];

@@ -163,7 +163,8 @@ export class Game {
     else if(c.boss&&!defeated)c.state='escaped';
     else {
       c.state='grace';
-      c.until=c.boss?this.duration:this.elapsed+config.grace+this.effect('grace');
+      const recovery=defeated?config.grace:config.impactGrace;
+      c.until=c.boss?this.duration:this.elapsed+recovery+this.effect('grace');
       c.hold=0;
     }
   }

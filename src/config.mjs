@@ -7,16 +7,16 @@ export const seasons = {
 };
 export const config = {
   duration: 210, referenceDuration: 210, visualMagnitude: 4, maxMagnitude: 5, radius: 76, eye: 2.4,
-  warning: 3.8, grace: 11.5, firstWarning: 4, warningIntervals:[15,13], regularEnd: 176, maxActive:3,
+  warning: 3.8, grace: 11.5, impactGrace: 7, firstWarning: 4, warningIntervals:[15,13], regularEnd: 176, maxActive:3,
   yawSpeed: 79, pitchSpeed: 56, tapAngle: 2, tiltSensitivity:1.36, tiltDeadZone:.55, tiltResponse:9,
   pitchBounds:[-21,89], fov:72, lowQualityDpr:1, highQualityDpr:1.8, shotInterval:.113, boltSpeed:470,
   alignment: { yaw:7, pitch:6, rms:.127, perStar:.165, fraction:.75, minimum:2, hold:1.1, grace:.10, aperture:.91, raised:1 },
   tower: { max:100, stages:[75,50,25,1], influence:6, distance:58, gem:11 },
   enemies: [
-    { name:'通常型', hp:5, flight:11, dmg:23, size:.83, color:'#ff914e' },
-    { name:'高速型', hp:3, flight:8, dmg:18, size:.64, color:'#82d8ff' },
-    { name:'高耐久型', hp:8, flight:12, dmg:28, size:1.07, color:'#c294ff' },
-    { name:'大型型', hp:11, flight:15, dmg:35, size:1.5, color:'#ff6042' }
+    { name:'通常型', hp:5, flight:11, dmg:46, size:.83, color:'#ff914e' },
+    { name:'高速型', hp:3, flight:8, dmg:36, size:.64, color:'#82d8ff' },
+    { name:'高耐久型', hp:8, flight:12, dmg:56, size:1.07, color:'#c294ff' },
+    { name:'大型型', hp:11, flight:15, dmg:70, size:1.5, color:'#ff6042' }
   ],
   boss: { at:165, warning:5, hp:45, hpReduction:30, damage:80, damageReduction:55, flight:23, color:'#fd4c47', minHeight:8 },
   eventCount:[1,3], eventWindow:[48,144], eventGap:25,
