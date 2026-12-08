@@ -76,13 +76,14 @@ try{
  await c('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:5});
  await wait(350);
  await ev('document.querySelector("#pause").click();document.querySelector("[data-action=settings]").click()');
- const beforeSize=await ev('parseFloat(document.querySelectorAll("[data-magnitude]")[2].style.width)');
- await ev('for(const [id,value] of [["starSize",200],["starBrightness",125]]){const slider=document.getElementById(id);slider.value=value;slider.dispatchEvent(new Event("input",{bubbles:true}));}');
  assert.equal(await ev('document.querySelector("#starSize-val").textContent'),'200%');
- assert.ok(await ev('parseFloat(document.querySelectorAll("[data-magnitude]")[2].style.width)')>beforeSize*1.9);
+ const beforeSize=await ev('parseFloat(document.querySelectorAll("[data-magnitude]")[2].style.width)');
+ await ev('for(const [id,value] of [["starSize",250],["starBrightness",125]]){const slider=document.getElementById(id);slider.value=value;slider.dispatchEvent(new Event("input",{bubbles:true}));}');
+ assert.equal(await ev('document.querySelector("#starSize-val").textContent'),'250%');
+ assert.ok(await ev('parseFloat(document.querySelectorAll("[data-magnitude]")[2].style.width)')>beforeSize*1.2);
  await shot('star-settings-portrait');
  await ev('document.querySelector("[data-action=settingsBack]").click();document.querySelector("[data-action=resume]").click()');
- await retry(()=>ev('starward.renderer.starScale===5.6&&starward.renderer.lastView.starBrightness===125'));
+ await retry(()=>ev('starward.renderer.starScale===7&&starward.renderer.lastView.starBrightness===125'));
  await shot('play-portrait');console.log('keyboard/pause/resume, portrait');
  const touch=async (x,y)=>{
   await c('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});
@@ -116,7 +117,7 @@ try{
  console.log('offline reload');await c('Page.reload');
  await retry(()=>ev('!!window.starward'));
  assert.equal((await metrics()).mode,'星封の守護者');
- assert.equal(await ev('JSON.parse(localStorage.getItem("starward.progress")).settings.starSize'),200);
+ assert.equal(await ev('JSON.parse(localStorage.getItem("starward.progress")).settings.starSize'),250);
  assert.equal(await ev('JSON.parse(localStorage.getItem("starward.progress")).settings.starBrightness'),125);
  const retained=await ev('JSON.parse(localStorage.getItem("starward.progress")).kills');
  assert.equal(retained,1);

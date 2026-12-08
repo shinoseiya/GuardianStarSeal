@@ -4,7 +4,7 @@ export const starControls=[
   {key:'starSize',label:'星の大きさ',min:50,max:250},
   {key:'starBrightness',label:'星の明るさ',min:50,max:200}
 ];
-export const blank=()=>({version:1,stars:{},kills:0,bossSeals:0,high:{},collection:{},settings:{mute:false,volume:.55,quality:'high',starSize:100,starBrightness:100}});
+export const blank=()=>({version:1,stars:{},kills:0,bossSeals:0,high:{},collection:{},settings:{mute:false,volume:.55,quality:'high',starSize:200,starBrightness:100}});
 export function parseSave(raw) {
   try{
     const old=JSON.parse(raw);

@@ -65,7 +65,9 @@ test('Compact displays amplify faint stars and preserve the magnitude ordering',
 });
 test('Star preferences load with defaults and clamp saved values',()=>{
   const old=JSON.stringify({version:1,kills:12,settings:{volume:.7}});
-  assert.equal(parseSave(old).settings.starSize,100);
+  assert.equal(blank().settings.starSize,200);
+  assert.equal(parseSave(old).settings.starSize,200);
+  assert.equal(parseSave(JSON.stringify({version:1,settings:{starSize:100}})).settings.starSize,100);
   assert.equal(parseSave(old).settings.starBrightness,100);
   assert.equal(parseSave(old).kills,12);
   const data=parseSave(JSON.stringify({version:1,settings:{starSize:999,starBrightness:-1}}));
