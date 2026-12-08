@@ -1,0 +1,18 @@
+{
+  "id": "./",
+  "name": "星封の守護者",
+  "short_name": "星封の守護者",
+  "description": "本物の星空を使った四季の星座結界防衛アクション",
+  "lang": "ja",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "theme_color": "#08111e",
+  "background_color": "#08111e",
+  "icons": [
+    {"src":"./assets/icon-192.png","sizes":"192x192","type":"image/png","purpose":"any"},
+    {"src":"./assets/icon-512.png","sizes":"512x512","type":"image/png","purpose":"any"},
+    {"src":"./assets/icon-mask-512.png","sizes":"512x512","type":"image/png","purpose":"maskable"}
+  ]
+}
