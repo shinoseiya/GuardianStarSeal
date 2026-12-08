@@ -94,7 +94,7 @@ function diagram(paths, large=false) {
   const index=new Map(entries.map((s,i)=>[s.id,i]));
   return '<svg '+(large?'class="figure" ':'')+'viewBox="0 0 140 78" role="img" aria-label="星座線">' +
     paths.map(path=>'<polyline fill="none" stroke="#7ea8cb" stroke-width=".74" points="'+path.filter(id=>index.has(id)).map(id=>p(index.get(id)).join(',')).join(' ')+'"/>').join('')+
-    entries.map((s,i)=>{const [x,y]=p(i);return '<circle cx="'+x+'" cy="'+y+'" r="'+Math.min(2.7,s.size*.7)+'" fill="'+color(s)+'"/>';}).join('')+'</svg>';
+    entries.map((s,i)=>{const [x,y]=p(i);return '<circle cx="'+x+'" cy="'+y+'" r="'+Math.min(3.25,s.size*.77)+'" fill="'+color(s)+'" opacity="'+Math.max(.35,s.alpha)+'"/>';}).join('')+'</svg>';
 }
 function color(s){return 'rgb('+s.rgb.map(v=>Math.round(v*255)).join(',')+')';}
 function colorName(s){
@@ -129,10 +129,10 @@ function settings() {
 }
 function help() {
   return shell('遊び方','<p>夜になると古い星座結界が弱まり、魔物が流星となって村を襲う。魔法使いのあなたは、左手の早見盤と右手の杖で村の四つの塔を守ります。</p><ol><li>左右ボタンで村を見回す。短く押すと少しだけ、長押しすると連続で回る。塔の「北・東・南・西」が目印。</li>'+
-    '<li>早見盤の黄色い光は破損の予兆。赤は魔物が飛んでいる印。火球をタップして迎撃すると金色になり、封印できる。</li>'+
+    '<li>早見盤の黄色い光は破損の予兆。赤は魔物が飛んでいる印。魔物を早見盤の枠に入れて発射すると、魔法弾が自動で追尾する。迎撃すると星座が金色になり、封印できる。</li>'+
     '<li>端末を上に傾けるか、▲で盤を掲げる。早見盤の星と空にある星を重ね、そのまま保つ。封印が進むと盤の内側に金色の輪が伸びる。</li>'+
     '<li>4本の塔を夜明けまで守ると勝利。大魔物の撃退後に襲来元も封印すれば完全勝利。</li></ol>'+
-    '<p>PCは矢印キーまたは WASD で上下左右、クリックで迎撃。Space は画面中央に発射、Esc で一時停止。画面をドラッグしても視点を動かせる。</p>'+
+    '<p>PCは矢印キーまたは WASD で上下左右、クリックまたは Space で発射、Esc で一時停止。画面をドラッグしても視点を動かせる。</p>'+
     '<p>手元の早見盤では、向いている方角が上。空に掲げた盤は、見上げた視線に合わせて表示する。恒星は夜の間に東から西へ動く。南の空を通る星は南中の頃に最も高く、北極星近くの星は北天の極を中心に回る。</p>'+
     '<h2>夜に起こること</h2><dl>'+Object.values(events).map(e=>'<dt>'+e.name+'</dt><dd>'+e.desc+'</dd>').join('')+'</dl>',
     action('menu','季節選択へ'));
@@ -341,7 +341,7 @@ function hud() {
   const follow=g.selected;
   $('status').textContent=g.lock>0?'そのまま星を重ねて封印':
     follow?.state==='grace'?(follow.boss?'大魔物の星座を封印':'星を重ねて封印　'+Math.max(0,follow.until-g.elapsed).toFixed(1)+'秒'):
-      g.enemies.length?'流星の核をタップして迎撃':
+      g.enemies.length?'早見盤の枠に魔物を入れてタップ':
         g.active.length?'光った星の形を、夜空に重ねよう':defaultStatus;
 }
 let lastPaintMode, lastPaintAt=-Infinity;

@@ -6,6 +6,7 @@ import {Game,bossStats,enemyPath,towerPosition,towerStage,towerTarget} from '../
 import {constellations,stars,starById} from '../src/catalog.mjs';
 import {lore,patterns} from '../data/encyclopedia.mjs';
 import {blank,load,parseSave,persist,remember} from '../src/save.mjs';
+import {chartFrame,inChart} from '../src/renderer.mjs';
 const seeded=seed=>()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
 const create=(key='winter',fn)=>new Game(key,fn,seeded(58));
 function step(g,s,stepSize=.05){for(let t=0;t<s&&!g.result;t+=stepSize)g.step(Math.min(s-t,stepSize));}
@@ -51,7 +52,10 @@ test('Circumpolar rotation, equator rising and meridian transit use east/north/u
 });
 test('Photometry distinguishes hot white-blue, red-orange and yellow-white stars',()=>{
   const m0=starLight(0,0),m5=starLight(5,0);
-  assert.ok(Math.abs(m0.f/m5.f-100)<.001&&m0.size>m5.size&&m0.alpha>m5.alpha);
+  assert.ok(Math.abs(m0.f/m5.f-100)<.001);
+  const m4=starLight(4,0);
+  assert.ok(m0.size/m4.size>2&&m0.alpha/m4.alpha>3);
+  assert.ok(m5.size>=1&&m5.alpha>=.18);
   const red=starById.get(27989), blue=starById.get(24436), yellow=starById.get(24608);
   assert.ok(red.rgb[0]>red.rgb[2]&&blue.rgb[2]>blue.rgb[0]&&yellow.rgb[0]>yellow.rgb[2]);
 });
@@ -97,6 +101,28 @@ test('Bolts travel, damage the meteor, and leave time to seek the source',()=>{
   assert.ok(c.until-g.elapsed>=config.grace-.4);
   g.setView(horizontal(c.center).az+55,32);step(g,1.3);assert.equal(c.state,'grace');
   aim(g,c);step(g,1.3);assert.equal(c.state,'sealed');
+});
+test('Aim assist uses the rendered outline in both chart positions',()=>{
+  const camera={w:390,h:844,f:270,cx:195,cy:363,aperture:165/270};
+  for(const pitch of [-5,7,35]){
+    const frame=chartFrame(camera,pitch),edge=frame.r+11;
+    assert.ok(inChart({x:frame.x+edge-1,y:frame.y},frame));
+    assert.ok(inChart({x:frame.x,y:frame.y+edge*frame.sy-1},frame));
+    assert.equal(inChart({x:frame.x,y:frame.y+edge*frame.sy+1},frame),false);
+  }
+});
+test('Off-center shots lock onto a chart target and follow it out of the chart',()=>{
+  const g=create(),c=first(g);
+  g.spawn(c);
+  const enemy=c.enemy,originalHP=enemy.hp,aim=enemy.position;
+  const target={enemy,aim,dist:132,radius:24,leeway:11,travel:110,insideChart:false};
+  g.fire({x:120,y:260},[target]);g.impacts(.3);
+  assert.equal(enemy.hp,originalHP);
+  g.elapsed+=config.shotInterval+.01;
+  g.fire({x:120,y:260},[{...target,insideChart:true}]);
+  enemy.position=vec(15,35).map(x=>x*196);
+  g.impacts(.3);
+  assert.equal(enemy.hp,originalHP-1);
 });
 test('In-flight enemy survives source setting; no new wave comes from under horizon',()=>{
   const g=create();

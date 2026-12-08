@@ -218,7 +218,9 @@ export class Game {
   fire(point,targets) {
     if(this.result||this.elapsed-this.lastShot<config.shotInterval*(1-this.effect('fire')))return false;
     this.lastShot=this.elapsed;
-    const target=targets.filter(t=>t.dist<=t.radius+this.effect('aim')).sort((a,b)=>a.dist-b.dist)[0];
+    const aimBonus=this.effect('aim');
+    const ordered=[...targets].sort((a,b)=>a.dist-b.dist);
+    const target=ordered.find(t=>t.dist<=t.radius+aimBonus)??ordered.find(t=>t.insideChart);
     const tracking=.15+this.effect('tracking');
     const speed=config.boltSpeed*(1+this.effect('speed'));
     const damage=1+this.effect('damage')+(this.effect('pierce')?.24:0);
@@ -235,8 +237,10 @@ export class Game {
         bolt.done=true;
         const hit=bolt.target?.enemy;
         if(!hit||hit.c.enemy!==hit)continue;
-        const displacement=angular(center([hit.position]),center([bolt.target.aim]));
-        if(displacement>bolt.target.leeway+bolt.tracking*18)continue;
+        if(!bolt.target.insideChart){
+          const displacement=angular(center([hit.position]),center([bolt.target.aim]));
+          if(displacement>bolt.target.leeway+bolt.tracking*18)continue;
+        }
         this.hit(hit,bolt.damage);
         for(const next of this.enemies)if(next!==hit&&this.effect('pierce')&&angular(center([next.position]),center([hit.position]))<11)this.hit(next,bolt.damage*this.effect('pierce'));
       }

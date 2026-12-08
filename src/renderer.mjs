@@ -1,6 +1,6 @@
 import {config} from './config.mjs';
 import {basis,clamp,handProjection,horizontal,lerp,project,rad,vec,wrap,angular} from './astronomy.mjs';
-import {stars} from './catalog.mjs';
+import {stars,starById} from './catalog.mjs';
 import {directions,enemyPath,raisedAmount,towerPosition,towerStage} from './game.mjs';
 import {emblems} from '../data/emblems.mjs';
 import {starFade,World} from './world.mjs';
@@ -9,6 +9,20 @@ const TAU=Math.PI*2;
 const ACTIVE={warning:'#f7db74',flying:'#f78082',grace:'#ffcc80'};
 const TOWER=['#78dcff','#8eb9f4','#eaa17c','#fa7967','#695557'];
 const zoned=ms=>new Date(ms+9*3600000);
+
+export function chartFrame(c,pitch) {
+  const {w,h,f,cx,cy}=c, raised=raisedAmount(pitch);
+  return {
+    x:lerp(w*.33,cx,raised),
+    y:lerp(h*.76,cy,raised),
+    r:lerp(Math.min(w*.265,h*.25),c.aperture*f,raised),
+    sy:lerp(.76,1,raised),
+    open:raised>=config.alignment.raised
+  };
+}
+export function inChart(point,frame) {
+  return Boolean(frame)&&Math.hypot(point.x-frame.x,(point.y-frame.y)/frame.sy)<=frame.r+11;
+}
 const fill=(ctx,x,y,r,c)=>{if(r<=0)return;ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.fillStyle=c;ctx.fill();};
 const glow=(ctx,x,y,r,c)=>{
   if(r<=0)return;
@@ -56,7 +70,7 @@ export class Renderer {
       const p=this.screen(enemy.position);
       if(!p||p.x<0||p.x>this.w||p.y<0||p.y>this.h)return [];
       const radius=Math.max(24,this.enemySize(enemy,p)+14);
-      return [{enemy,aim:[...enemy.position],dist:Math.hypot(x-p.x,y-p.y),radius,leeway:11,travel:Math.hypot(p.x-this.w*.85,p.y-this.h*.70)}];
+      return [{enemy,aim:[...enemy.position],dist:Math.hypot(x-p.x,y-p.y),radius,leeway:11,insideChart:inChart(p,this.lastChart),travel:Math.hypot(p.x-this.w*.85,p.y-this.h*.70)}];
     });
   }
   burst(x,y,color,count=24) {
@@ -87,6 +101,7 @@ export class Renderer {
   render(g,c,dt,title=false) {
     c.view=basis(title?g.yaw+Math.sin(performance.now()/9200)*4:g.yaw,title?6:g.pitch);
     this.lastView=c;
+    this.lastChart=title?null:chartFrame(c,g.pitch);
     const ctx=this.ctx,{w,h,dpr}=c;
     ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);
     if(!this.world.draw(g,c,dpr))this.fallback(g,c);
@@ -235,15 +250,16 @@ export class Renderer {
       if(i>=reveal)return;
       const v=g.sky.get(id),p=v[1]>0?projector(v):null;
       if(!p||Math.abs(p.x)>this.w*1.5||Math.abs(p.y)>this.h*1.5)return;
-      if(active)glow(ctx,p.x,p.y,8,color+'85');
-      fill(ctx,p.x,p.y,active?2.15:1.16,active?color:'#cadbf1');
+      const star=starById.get(id), opacity=ctx.globalAlpha;
+      if(active)glow(ctx,p.x,p.y,4+star.size*2,color+'85');
+      ctx.globalAlpha=opacity*(active?.65+.35*star.alpha:star.alpha);
+      fill(ctx,p.x,p.y,star.size*(active?.73:.48),active?color:'#cadbf1');
+      ctx.globalAlpha=opacity;
     });
   }
   chart(g,c) {
-    const ctx=this.ctx,{w,h,f,cx,cy}=c, raised=raisedAmount(g.pitch);
-    const x=lerp(w*.33,cx,raised),y=lerp(h*.76,cy,raised),r=lerp(Math.min(w*.265,h*.25),c.aperture*f,raised);
-    const sy=lerp(.76,1,raised);
-    const target=g.selected, open=raised>=config.alignment.raised;
+    const ctx=this.ctx,{h,f}=c,{x,y,r,sy,open}=this.lastChart;
+    const target=g.selected;
     ctx.save();ctx.translate(x,y);ctx.scale(1,sy);
     const rim=ctx.createLinearGradient(-r,-r,r,r);
     rim.addColorStop(0,'#a88a55');rim.addColorStop(.16,'#ddc491');rim.addColorStop(.32,'#514128');
@@ -290,8 +306,11 @@ export class Renderer {
       for(let i=0;i<stars.length;i++){
         const s=stars[i],v=g.sky.positions[i];
         if(v[1]<=0||(!s.exception&&s.mag>config.visualMagnitude))continue;
-        const p=map(v);fill(ctx,p.x,p.y,Math.min(s.size*.42,1.7),'#cfdef295');
+        const p=map(v);
+        ctx.globalAlpha=s.alpha;
+        fill(ctx,p.x,p.y,s.size*.49,'#cfdef2');
       }
+      ctx.globalAlpha=1;
       const keys=new Set();
       for(const con of [...g.active,...g.ordinary]){
         if(keys.has(con.id))continue;keys.add(con.id);

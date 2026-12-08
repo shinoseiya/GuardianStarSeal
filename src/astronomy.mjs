@@ -85,5 +85,5 @@ export function starLight(m,bv) {
     const v=clamp((t-.45)/1.55,0,1);
     rgb=[1,lerp(.97,.64,v),lerp(1,.40,v)];
   }
-  return {f,rgb,size:clamp(1.1+1.5*f**.32,1.2,4.4),alpha:clamp(.19+.69*f**.27,.23,1)};
+  return {f,rgb,size:clamp(.88+1.8*f**.45,1.08,4.45),alpha:clamp(.12+.88*f**.46,.18,1)};
 }

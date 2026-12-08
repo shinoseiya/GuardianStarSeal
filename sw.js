@@ -1,6 +1,6 @@
 const SCOPE=new URL(self.registration.scope);
 const FAMILY='starward:'+SCOPE.pathname+':';
-const CACHE=FAMILY+'v1-20261208';
+const CACHE=FAMILY+'v1-20261208-aim2';
 const SHELL=[
   './','./index.html','./style.css','./manifest.webmanifest',
   './src/app.mjs','./src/config.mjs','./src/astronomy.mjs','./src/catalog.mjs',

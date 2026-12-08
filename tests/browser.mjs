@@ -86,11 +86,12 @@ try{
  await ev(`(async()=>{const {horizontal}=await import("./src/astronomy.mjs");const g=starward.game;const c=g.opening||g.candidates()[0]||g.links.find(c=>c.visible);g.elapsed=8.1;g.updateSky();g.nextWarning=Infinity;c.state="warning";c.exposed=true;c.until=g.elapsed+20;g.spawn(c);c.enemy.hp=1;const a=horizontal(c.center);g.setView(a.az,a.alt);window.testLink=c;})()`);
  await retry(()=>ev(`(()=>{const r=starward.renderer,p=r.screen(testLink.enemy.position);return p&&Math.abs(p.x-innerWidth/2)<14&&Math.abs(p.y-innerHeight*.43)<22;})()`));
  await shot('meteor-portrait');
- const pos=await ev('(()=>{const p=starward.renderer.screen(testLink.enemy.position);return [p.x,p.y]})()');
- await touch(...pos);
+ const pos=await ev('(()=>{const r=starward.renderer,f=r.lastChart,p=r.screen(testLink.enemy.position);const x=f.x+f.r*.72,y=f.y;return [x,y,Math.hypot(x-p.x,y-p.y)]})()');
+ assert.ok(pos[2]>80,'Tap far enough from the meteor to require aim assist');
+ await touch(pos[0],pos[1]);
  await retry(()=>ev('starward.game.kills===1'));
  await retry(()=>ev('testLink.state==="sealed"'));
- await shot('seal-portrait');console.log('touch hit and automatic seal');
+ await shot('seal-portrait');console.log('off-center touch aim assist and automatic seal');
  const persisted=await ev('JSON.parse(localStorage.getItem("starward.progress"))');
  assert.equal(persisted.kills,1);
  assert.ok(Object.keys(persisted.stars).length>=1);
