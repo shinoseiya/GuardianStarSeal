@@ -291,6 +291,7 @@ export class Game {
     this.warn(boss,true);
   }
   finish(result) {
+    if(this.result)return;
     this.result=result;
     this.finalRate=this.bossRate??this.rate;
     this.points+=Math.round(this.hp.reduce((a,b)=>a+b,0)*config.scores.hp);

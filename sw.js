@@ -1,8 +1,9 @@
 const SCOPE=new URL(self.registration.scope);
 const FAMILY='starward:'+SCOPE.pathname+':';
-const CACHE=FAMILY+'v1-20261208-aim2';
+const CACHE=FAMILY+'v1-20261208-nakama1';
 const SHELL=[
   './','./index.html','./style.css','./manifest.webmanifest',
+  './integration/nakama-sdk.js','./integration/nakama-config.mjs','./integration/nakama-adapter.mjs','./integration/nakama-ui.mjs',
   './src/app.mjs','./src/config.mjs','./src/astronomy.mjs','./src/catalog.mjs',
   './src/game.mjs','./src/world.mjs','./src/renderer.mjs','./src/audio.mjs','./src/save.mjs',
   './data/stars.mjs','./data/constellations.mjs','./data/encyclopedia.mjs','./data/emblems.mjs',

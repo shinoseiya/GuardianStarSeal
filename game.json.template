@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "code": "star-seal-guardian",
+  "name": "星封の守護者",
+  "description": "星座早見盤で星座を探し、結界を再構築して村を守る理科学習アクションゲーム。",
+  "icon": "🌌",
+  "subject": "理科",
+  "grade": "小学生",
+  "difficulty": "標準",
+  "launch_url": "__HTTPS_LAUNCH_URL__",
+  "game_version": "1.0.0",
+  "sdk_version": "1.0.0",
+  "recognized": true,
+  "criteria": {
+    "min_questions": 0,
+    "min_seconds": 120,
+    "min_correct": 0,
+    "min_completed_units": 1,
+    "require_full_course": true,
+    "allowed_modes": [
+      "survival"
+    ]
+  },
+  "sort_order": 10
+}

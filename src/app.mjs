@@ -1,3 +1,5 @@
+import {NakamaSession} from '../integration/nakama-adapter.mjs';
+import {linkPanel} from '../integration/nakama-ui.mjs';
 import {config,seasons,blessings,events,location} from './config.mjs';
 import {Game,directions,hudDirection,towerStage} from './game.mjs';
 import {clamp,wrap,delta,horizontal,night,transform,equatorialOfDate} from './astronomy.mjs';
@@ -42,12 +44,18 @@ function updateCollections() {
 }
 updateCollections();
 function tell(s,duration=3){announcement=s;announcementUntil=g.elapsed+duration;if(mode==='play')$('notice').textContent=s;}
+const link=new NakamaSession();
+let linkedRun=false, activeAt=null, playedMs=0, pendingSeason;
+function stopClock(){if(activeAt!==null){playedMs+=performance.now()-activeAt;activeAt=null;}}
+async function report(){const task=link.report();show('result');await task;if(mode==='result'&&linkedRun)show('result');}
 function notify(type,detail) {
   renderer.feedback(type,detail,g);
   if(type==='finish'){
     const best=save.high[g.season]||0;
     if(g.points>best){save.high[g.season]=g.points;newHigh=true;}
-    persistNow();audio.cue(detail);show('result');return;
+    persistNow();audio.cue(detail);stopClock();
+    if(linkedRun){link.capture(g,playedMs/1000);void report();}else show('result');
+    return;
   }
   audio.cue(type);
   switch(type){
@@ -73,7 +81,8 @@ function notify(type,detail) {
     }
   }
 }
-function start(key) {
+function start(key,linked=false) {
+  linkedRun=linked;playedMs=0;activeAt=null;
   audio.unlock();g=new Game(key,notify,Math.random,debug?config.duration:undefined);
   sensor=null;newEntries=[];newHigh=false;pausedFromHidden=false;renderer.seals=[];renderer.recoil=0;renderer.damage=0;
   for(const p of renderer.particles)p.life=0;
@@ -114,8 +123,10 @@ function engraving() {
 function menu() {
   return '<div class="title-shell"><div class="hero"><div class="brand"><img src="./assets/icon-192.png" alt=""><span>星座結界防衛アクション</span></div>'+
     '<h1 id="screen-title">星封の守護者</h1><p>夜空に早見盤を掲げ、星座の結界をつなぎ直せ。<br>東西南北の四つの塔を守り、夜明けを迎えよう。</p>'+
+    (link.ready?'<p>なかまひろば連携プレイ · オンライン通信が必要です</p>':link.problem?'<p role="status">'+(link.status==='start-expired'?'連携の有効期限が切れました。':'連携を開始できません。')+'なかまひろばから開き直してください。</p>':'')+
+    (link.available?action('bbs-return','なかまひろばへ戻る')+action('bbs-local','報酬対象外で通常プレイ'):'')+
     '<div class="chapter">季節を選ぶ</div><div class="seasons">'+Object.entries(seasons).map(([k,s],i)=>
-      '<button class="season" data-season="'+k+'" style="--tint:'+['#f5aaaf','#8ad8eb','#e6b77b','#b1c3fb'][i]+'"><span class="emblem" aria-hidden="true">'+s.mark+'</span><b>'+s.name+'の夜</b><small>'+s.sky+'</small></button>').join('')+
+      '<button '+(link.problem?'disabled ':'')+'class="season" data-season="'+k+'" style="--tint:'+['#f5aaaf','#8ad8eb','#e6b77b','#b1c3fb'][i]+'"><span class="emblem" aria-hidden="true">'+s.mark+'</span><b>'+s.name+'の夜</b><small>'+s.sky+'</small></button>').join('')+
     '</div><nav class="links">'+action('book','星座図鑑')+action('help','遊び方')+action('settings','設定')+(installPrompt?action('install','インストール'):'')+'</nav>'+
     '<div class="about">'+location.name+'の実際の星空　｜　一晩 約'+Math.round(config.duration/60*10)/10+'分</div></div><div class="title-engraving">'+engraving()+'</div></div>';
 }
@@ -124,7 +135,7 @@ function settings() {
   return shell('設定','<label>音量 <input id="volume" type="range" min="0" max="100" value="'+Math.round(save.settings.volume*100)+'"><output id="volume-val">'+Math.round(save.settings.volume*100)+'%</output></label>'+
     '<label><input id="mute" type="checkbox" '+(save.settings.mute?'checked':'')+'>ミュート</label>'+
     '<label>描画品質 <select id="quality"><option value="high">標準</option><option value="low" '+(save.settings.quality==='low'?'selected':'')+'>軽量</option></select></label>'+
-    (debug?'<h2>バランス確認</h2><label>1晩の秒数 <input id="debug-duration" type="number" min="35" max="600" value="'+config.duration+'"></label><label>封印維持秒数 <input id="debug-hold" type="number" step=".1" min=".2" max="4" value="'+config.alignment.hold+'"></label>':''),
+    (debug&&!link.available?'<h2>バランス確認</h2><label>1晩の秒数 <input id="debug-duration" type="number" min="35" max="600" value="'+config.duration+'"></label><label>封印維持秒数 <input id="debug-hold" type="number" step=".1" min=".2" max="4" value="'+config.alignment.hold+'"></label>':''),
     action('settingsBack','戻る'));
 }
 function help() {
@@ -187,9 +198,11 @@ function result() {
     (storageFailed?'<p role="status">このブラウザでは戦績を端末に保存できません。</p>':'')+
     '<dl>'+rows.map(([k,v])=>'<dt>'+k+'</dt><dd>'+v+'</dd>').join('')+'</dl>'+
     (g.seals.size?'<h2>今回封印した星座</h2><div class="cards">'+[...g.seals].map(id=>card(id,constellations[id],false)).join('')+'</div>':''),
-    action('retry','同じ季節でもう一度',true)+action('menu','季節選択へ')+action('book','星座図鑑'));
+    linkedRun?action('bbs-return','なかまひろばへ戻る')+action('bbs-retry-local','通常プレイでもう一度（報酬対象外）'):action('retry','同じ季節でもう一度',true)+action('menu','季節選択へ')+action('book','星座図鑑'));
 }
 function show(next,arg) {
+  if(mode==='play'&&next!=='play')stopClock();
+  if(next==='play'&&activeAt===null&&!document.hidden)activeAt=performance.now();
   mode=next;
   held.clear();activePointer=null;
   const playing=mode==='play';
@@ -198,19 +211,25 @@ function show(next,arg) {
   screen.className=mode==='menu'?'title':'';
   if(mode==='menu')screen.innerHTML=menu();
   else if(mode==='pause')screen.innerHTML=shell('一時停止',pausedFromHidden?'<p>別の画面に移動したため、防衛を一時停止しました。</p>':'',
-    action('resume','防衛を再開',true)+action('settings','設定')+action('menu','季節選択へ'));
+    action('resume','防衛を再開',true)+action('settings','設定')+action('menu',linkedRun?'離脱して季節選択へ（送信なし）':'季節選択へ')+(linkedRun?action('bbs-return','離脱してなかまひろばへ戻る'):''));
   else if(mode==='help')screen.innerHTML=help();
   else if(mode==='book')screen.innerHTML=book();
   else if(mode==='entry')screen.innerHTML=entry(arg);
   else if(mode==='settings')screen.innerHTML=settings();
-  else if(mode==='result')screen.innerHTML=result();
+  else if(mode==='result'){screen.innerHTML=result();if(linkedRun)screen.querySelector('nav').before(linkPanel(link));}
+  else if(mode==='bbs-prepare')screen.innerHTML=shell('連携プレイの準備','<p>'+seasons[pendingSeason].name+'の夜。矢印ボタンで操作できます。傾き操作はプレイ画面で有効にできます。</p>',action('bbs-start','防衛を開始',true)+action('menu','季節選択へ')+action('bbs-return','なかまひろばへ戻る'));
+  else if(mode==='bbs-starting')screen.innerHTML=shell('開始を報告中','<p role="status">なかまひろばに接続しています。</p>');
   screen.scrollTop=0;
   if(mode!=='menu')$('screen-title')?.focus({preventScroll:true});
 }
 screen.addEventListener('click',async e=>{
   const b=e.target.closest('button');if(!b)return;
   const {action:name,season,entry}=b.dataset;
-  if(season){start(season);return;}
+  if(season){if(link.ready){pendingSeason=season;show('bbs-prepare');}else if(!link.problem)start(season);return;}
+  if(name==='bbs-start'&&mode==='bbs-prepare'&&link.ready){audio.unlock();show('bbs-starting');if(await link.begin()){start(pendingSeason,true);if(document.hidden){pausedFromHidden=true;show('pause');}}else show('menu');return;}
+  if(name==='bbs-return'){const url=link.returnUrl;if(url)window.location.assign(url);return;}
+  if(name==='bbs-local'||name==='bbs-retry-local'){const key=g.season;link.abandon();linkedRun=false;if(name==='bbs-retry-local')start(key);else show('menu');return;}
+  if(name==='bbs-resend'&&linkedRun&&link.retryable){void report();return;}
   if(entry){show('entry',entry);return;}
   if(name==='install'&&installPrompt){
     const prompt=installPrompt;installPrompt=null;await prompt.prompt();show('menu');return;
@@ -219,7 +238,7 @@ screen.addEventListener('click',async e=>{
   if(name==='resume'){pausedFromHidden=false;show('play');return;}
   if(name==='settings'){settingsFrom=mode;show('settings');return;}
   if(name==='settingsBack'){show(settingsFrom);return;}
-  if(name==='menu'){g=new Game('winter');g.yaw=6;show('menu');return;}
+  if(name==='menu'){if(linkedRun){link.abandon();linkedRun=false;}g=new Game('winter');g.yaw=6;show('menu');return;}
   if(name)show(name);
 });
 screen.addEventListener('input',e=>{
@@ -362,6 +381,6 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 show('menu');g.yaw=6;
-if(debug)window.starward={get game(){return g;},renderer,start,show,save};
+if(debug&&!link.available)window.starward={get game(){return g;},renderer,start,show,save};
 requestAnimationFrame(frame);
 if('serviceWorker' in navigator&&window.isSecureContext)navigator.serviceWorker.register('./sw.js').catch(error=>console.warn('Offline cache:',error));
