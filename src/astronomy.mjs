@@ -75,6 +75,14 @@ export function alignment(vectors, shape, target, camera, aperture, rule=config.
   const quality=clamp(1-rms/(rule.rms*1.7),0,1);
   return {ok:az<=rule.yaw&&alt<=rule.pitch&&rms<=rule.rms&&matches>=Math.max(rule.minimum,Math.ceil(errors.length*rule.fraction)),quality};
 }
+export function compactStarSky(width,height) {
+  return Math.min(width,height)<=600;
+}
+export function starOpacity(alpha,compact) {
+  return compact?1-(1-alpha)**4.2:alpha;
+}
+export const starSizeScale=compact=>compact?1.75:1;
+
 export function starLight(m,bv) {
   const f=10**(-.4*m), t=bv??.55;
   let rgb;

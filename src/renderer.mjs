@@ -1,5 +1,5 @@
 import {config} from './config.mjs';
-import {basis,clamp,handProjection,horizontal,lerp,project,rad,vec,wrap,angular} from './astronomy.mjs';
+import {compactStarSky,starOpacity,starSizeScale,basis,clamp,handProjection,horizontal,lerp,project,rad,vec,wrap,angular} from './astronomy.mjs';
 import {stars,starById} from './catalog.mjs';
 import {directions,enemyPath,raisedAmount,towerPosition,towerStage} from './game.mjs';
 import {emblems} from '../data/emblems.mjs';
@@ -101,6 +101,8 @@ export class Renderer {
   render(g,c,dt,title=false) {
     c.view=basis(title?g.yaw+Math.sin(performance.now()/9200)*4:g.yaw,title?6:g.pitch);
     this.lastView=c;
+    this.compactStars=compactStarSky(c.w,c.h);
+    this.starScale=starSizeScale(this.compactStars);
     this.lastChart=title?null:chartFrame(c,g.pitch);
     const ctx=this.ctx,{w,h,dpr}=c;
     ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);
@@ -119,7 +121,7 @@ export class Renderer {
     for(let i=0;i<stars.length;i++){
       const s=stars[i],v=g.sky.positions[i],fade=starFade(s,g.dawn),p=v[1]>0&&fade>0&&this.screen(v);
       if(!p||p.x<0||p.x>w||p.y<0||p.y>h)continue;
-      ctx.globalAlpha=s.alpha*fade;fill(ctx,p.x,p.y,s.size*.55,'rgb('+s.rgb.map(n=>Math.round(n*255)).join(',')+')');
+      ctx.globalAlpha=starOpacity(s.alpha,this.compactStars)*fade;fill(ctx,p.x,p.y,s.size*.55*this.starScale,'rgb('+s.rgb.map(n=>Math.round(n*255)).join(',')+')');
     }
     ctx.globalAlpha=1;
     const horizon=this.screen(vec(g.yaw,0));
@@ -252,8 +254,9 @@ export class Renderer {
       if(!p||Math.abs(p.x)>this.w*1.5||Math.abs(p.y)>this.h*1.5)return;
       const star=starById.get(id), opacity=ctx.globalAlpha;
       if(active)glow(ctx,p.x,p.y,4+star.size*2,color+'85');
-      ctx.globalAlpha=opacity*(active?.65+.35*star.alpha:star.alpha);
-      fill(ctx,p.x,p.y,star.size*(active?.73:.48),active?color:'#cadbf1');
+      const brightness=starOpacity(star.alpha,this.compactStars);
+      ctx.globalAlpha=opacity*(active?.65+.35*brightness:brightness);
+      fill(ctx,p.x,p.y,star.size*(active?.73:.48)*this.starScale,active?color:'#cadbf1');
       ctx.globalAlpha=opacity;
     });
   }
@@ -307,8 +310,8 @@ export class Renderer {
         const s=stars[i],v=g.sky.positions[i];
         if(v[1]<=0||(!s.exception&&s.mag>config.visualMagnitude))continue;
         const p=map(v);
-        ctx.globalAlpha=s.alpha;
-        fill(ctx,p.x,p.y,s.size*.49,'#cfdef2');
+        ctx.globalAlpha=starOpacity(s.alpha,this.compactStars);
+        fill(ctx,p.x,p.y,s.size*.49*this.starScale,'#cfdef2');
       }
       ctx.globalAlpha=1;
       const keys=new Set();

@@ -1,6 +1,6 @@
 const SCOPE=new URL(self.registration.scope);
 const FAMILY='starward:'+SCOPE.pathname+':';
-const CACHE=FAMILY+'v1-20261208-nakama1';
+const CACHE=FAMILY+'v1-20261208-bright-mobile2';
 const SHELL=[
   './','./index.html','./style.css','./manifest.webmanifest',
   './integration/nakama-sdk.js','./integration/nakama-config.mjs','./integration/nakama-adapter.mjs','./integration/nakama-ui.mjs',

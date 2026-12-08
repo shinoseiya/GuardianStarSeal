@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {config,seasons} from '../src/config.mjs';
-import {alignment,angular,basis,center,delta,equatorialOfDate,handProjection,horizontal,night,project,sidereal,starLight,sun,transform,vec} from '../src/astronomy.mjs';
+import {compactStarSky,starOpacity,starSizeScale,alignment,angular,basis,center,delta,equatorialOfDate,handProjection,horizontal,night,project,sidereal,starLight,sun,transform,vec} from '../src/astronomy.mjs';
 import {Game,bossStats,enemyPath,towerPosition,towerStage,towerTarget} from '../src/game.mjs';
 import {constellations,stars,starById} from '../src/catalog.mjs';
 import {lore,patterns} from '../data/encyclopedia.mjs';
@@ -49,6 +49,16 @@ test('Circumpolar rotation, equator rising and meridian transit use east/north/u
   assert.ok(Math.abs(delta(set.az,270))<1e-6&&Math.abs(set.alt)<1e-6);
   const oneNight=new Game('winter');
   assert.ok(oneNight.sky.positions.some(v=>v[1]<0)&&oneNight.sky.positions.some(v=>v[1]>0));
+});
+test('Compact displays amplify faint stars and preserve the magnitude ordering',()=>{
+  assert.equal(compactStarSky(390,844),true);
+  assert.equal(compactStarSky(844,390),true);
+  assert.equal(compactStarSky(768,1024),false);
+  const faint=starLight(4,0), bright=starLight(1,0);
+  assert.ok(starOpacity(faint.alpha,true)>.74);
+  assert.ok(starOpacity(bright.alpha,true)>starOpacity(faint.alpha,true));
+  assert.equal(starOpacity(faint.alpha,false),faint.alpha);
+  assert.equal(starSizeScale(true),1.75);
 });
 test('Photometry distinguishes hot white-blue, red-orange and yellow-white stars',()=>{
   const m0=starLight(0,0),m5=starLight(5,0);
