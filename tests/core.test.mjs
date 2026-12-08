@@ -6,7 +6,7 @@ import {Game,bossStats,enemyPath,towerPosition,towerStage,towerTarget} from '../
 import {constellations,stars,starById} from '../src/catalog.mjs';
 import {lore,patterns} from '../data/encyclopedia.mjs';
 import {blank,load,parseSave,persist,remember} from '../src/save.mjs';
-import {chartFrame,inChart} from '../src/renderer.mjs';
+import {chartFrame,handheldStarRadius,inChart} from '../src/renderer.mjs';
 const seeded=seed=>()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
 const create=(key='winter',fn)=>new Game(key,fn,seeded(58));
 function step(g,s,stepSize=.05){for(let t=0;t<s&&!g.result;t+=stepSize)g.step(Math.min(s-t,stepSize));}
@@ -127,6 +127,14 @@ test('Bolts travel, damage the meteor, and leave time to seek the source',()=>{
   assert.ok(c.until-g.elapsed>=config.grace-.4);
   g.setView(horizontal(c.center).az+55,32);step(g,1.3);assert.equal(c.state,'grace');
   aim(g,c);step(g,1.3);assert.equal(c.state,'sealed');
+});
+test('The handheld chart compresses dots at large display settings and respects its radius',()=>{
+  const scale=starSizeScale(true,250), faint=starLight(4,0), bright=starLight(1,0);
+  const small=handheldStarRadius(bright.size,scale,75);
+  const large=handheldStarRadius(bright.size,scale,115);
+  assert.ok(small<large&&large<1.5);
+  assert.ok(handheldStarRadius(faint.size,scale,75)<small);
+  assert.ok(small<bright.size*.49*scale*.3);
 });
 test('Aim assist uses the rendered outline in both chart positions',()=>{
   const camera={w:390,h:844,f:270,cx:195,cy:363,aperture:165/270};

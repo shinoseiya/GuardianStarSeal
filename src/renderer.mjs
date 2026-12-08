@@ -20,6 +20,12 @@ export function chartFrame(c,pitch) {
     open:raised>=config.alignment.raised
   };
 }
+export function handheldStarRadius(size,scale,radius) {
+  const cap=clamp(radius*.0105,.45,1.05);
+  const apparent=size*.49*scale;
+  return .37+cap*apparent/(1.25+apparent);
+}
+
 export function inChart(point,frame) {
   return Boolean(frame)&&Math.hypot(point.x-frame.x,(point.y-frame.y)/frame.sy)<=frame.r+11;
 }
@@ -233,7 +239,7 @@ export class Renderer {
       if(e.c.boss)type(ctx,'大魔物',p.x,y-5,'#ffb19c',12,'700');
     }
   }
-  figure(c,g,projector,color,active,reveal=Infinity) {
+  figure(c,g,projector,color,active,reveal=Infinity,drawStars=true) {
     const ctx=this.ctx;let k=0;
     for(const path of c.paths){
       let prev=null;
@@ -249,6 +255,7 @@ export class Renderer {
       }
       ctx.strokeStyle=color;ctx.lineWidth=active?1.25:.64;ctx.stroke();
     }
+    if(!drawStars)return;
     c.ids.forEach((id,i)=>{
       if(i>=reveal)return;
       const v=g.sky.get(id),p=v[1]>0?projector(v):null;
@@ -307,27 +314,33 @@ export class Renderer {
         poly(ctx,[[q.x,q.y],[middle.x,middle.y]],null,'#91b9d031',.65);
         type(ctx,directions[a/90],q.x,q.y+(q.y>0?1:2),'#f3d7a0',11,'700');
       }
-      for(let i=0;i<stars.length;i++){
-        const s=stars[i],v=g.sky.positions[i];
-        if(v[1]<=0||(!s.exception&&s.mag>config.visualMagnitude))continue;
-        const p=map(v);
-        ctx.globalAlpha=planisphereStarOpacity*starOpacity(s.alpha,this.compactStars,this.lastView.starBrightness);
-        fill(ctx,p.x,p.y,s.size*.49*this.starScale,'#cfdef2');
-      }
-      ctx.globalAlpha=1;
-      const keys=new Set();
+      const keys=new Set(), highlights=new Map();
       for(const con of [...g.active,...g.ordinary]){
         if(keys.has(con.id))continue;keys.add(con.id);
         const col=con.sunken?'#69819b66':ACTIVE[con.state];
         const active=Boolean(ACTIVE[con.state])&&!con.sunken;
         ctx.globalAlpha=planisphereStarOpacity*(active?.65+.35*Math.sin(g.elapsed*9+1):1);
-        this.figure(con,g,map,active?col:'#719bbb58',active);
+        this.figure(con,g,map,active?col:'#719bbb58',active,Infinity,false);
         if(active){
+          for(const id of con.ids)if(!highlights.has(id))highlights.set(id,col);
           const p=map(con.center);
           type(ctx,con.name,p.x,p.y+13,col,Math.max(8,Math.min(11,r*.111)),'700');
         }
         ctx.globalAlpha=1;
       }
+      // Plot each catalog star once on the handheld chart, with no halo.
+      const pulse=.65+.35*Math.sin(g.elapsed*9+1);
+      for(let i=0;i<stars.length;i++){
+        const s=stars[i],v=g.sky.positions[i];
+        if(v[1]<=0||(!s.exception&&s.mag>config.visualMagnitude))continue;
+        const p=map(v),color=highlights.get(s.id);
+        if(Math.hypot(p.x,p.y)>r-10)continue;
+        const brightness=starOpacity(s.alpha,this.compactStars,this.lastView.starBrightness);
+        ctx.globalAlpha=planisphereStarOpacity*(color?pulse*(.65+.35*brightness):brightness);
+        const dot=handheldStarRadius(s.size,this.starScale,r)*(color?1.12:1);
+        fill(ctx,p.x,p.y,dot,color||'#cfdef2');
+      }
+      ctx.globalAlpha=1;
     }else{
       const p0=target&&angular(target.center,c.view.f)<49?target:null;
       if(p0){
