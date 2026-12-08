@@ -58,7 +58,19 @@ test('Compact displays amplify faint stars and preserve the magnitude ordering',
   assert.ok(starOpacity(faint.alpha,true)>.74);
   assert.ok(starOpacity(bright.alpha,true)>starOpacity(faint.alpha,true));
   assert.equal(starOpacity(faint.alpha,false),faint.alpha);
-  assert.equal(starSizeScale(true),1.75);
+  assert.equal(starSizeScale(true),2.8);
+  assert.equal(starSizeScale(true,250),7);
+  assert.equal(starSizeScale(false,50),.5);
+  assert.ok(starOpacity(faint.alpha,true,50)<starOpacity(faint.alpha,true,200));
+});
+test('Star preferences load with defaults and clamp saved values',()=>{
+  const old=JSON.stringify({version:1,kills:12,settings:{volume:.7}});
+  assert.equal(parseSave(old).settings.starSize,100);
+  assert.equal(parseSave(old).settings.starBrightness,100);
+  assert.equal(parseSave(old).kills,12);
+  const data=parseSave(JSON.stringify({version:1,settings:{starSize:999,starBrightness:-1}}));
+  assert.equal(data.settings.starSize,250);
+  assert.equal(data.settings.starBrightness,50);
 });
 test('Photometry distinguishes hot white-blue, red-orange and yellow-white stars',()=>{
   const m0=starLight(0,0),m5=starLight(5,0);

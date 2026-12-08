@@ -1,6 +1,10 @@
 export const saveKey='starward.progress';
 export const seasonKeys=['spring','summer','autumn','winter'];
-export const blank=()=>({version:1,stars:{},kills:0,bossSeals:0,high:{},collection:{},settings:{mute:false,volume:.55,quality:'high'}});
+export const starControls=[
+  {key:'starSize',label:'星の大きさ',min:50,max:250},
+  {key:'starBrightness',label:'星の明るさ',min:50,max:200}
+];
+export const blank=()=>({version:1,stars:{},kills:0,bossSeals:0,high:{},collection:{},settings:{mute:false,volume:.55,quality:'high',starSize:100,starBrightness:100}});
 export function parseSave(raw) {
   try{
     const old=JSON.parse(raw);
@@ -16,6 +20,10 @@ export function parseSave(raw) {
       clean.stars[id]={date:s.date,count:s.count};
     }
     if(Number.isFinite(old.settings?.volume))clean.settings.volume=Math.min(1,Math.max(0,old.settings.volume));
+    for(const {key,min,max} of starControls){
+      const value=old.settings?.[key];
+      if(Number.isFinite(value))clean.settings[key]=Math.min(max,Math.max(min,Math.round(value)));
+    }
     clean.settings.mute=old.settings?.mute===true;
     clean.settings.quality=old.settings?.quality==='low'?'low':'high';
     return clean;

@@ -1,4 +1,4 @@
-import {compactStarSky,starOpacity,starSizeScale} from './astronomy.mjs';
+import {compactStarSky,starOpacity} from './astronomy.mjs';
 import {config} from './config.mjs';
 import {dot,rad,vec} from './astronomy.mjs';
 import {towerPosition} from './game.mjs';
@@ -255,11 +255,11 @@ export class World {
     gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
     const buf=this.starData;
     let n=0;
-    const dawn=g.dawn,compact=compactStarSky(c.w,c.h),sizeScale=starSizeScale(compact);
+    const dawn=g.dawn,compact=compactStarSky(c.w,c.h),sizeScale=c.starScale;
     for(let i=0;i<stars.length;i++){
       const s=stars[i],v=g.sky.positions[i],fade=starFade(s,dawn);
       if(v[1]<=0||fade<=0||dot(v,c.view.f)<=0)continue;
-      const a=starOpacity(s.alpha,compact)*fade*Math.min(1,.62+v[1]*1.9);
+      const a=starOpacity(s.alpha,compact,c.starBrightness)*fade*Math.min(1,.62+v[1]*1.9);
       buf.set([v[0],v[1],v[2],...s.rgb,a,s.size*3.4*dpr*sizeScale],n);n+=8;
     }
     gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE);

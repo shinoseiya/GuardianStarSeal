@@ -2,11 +2,11 @@ import {NakamaSession} from '../integration/nakama-adapter.mjs';
 import {linkPanel} from '../integration/nakama-ui.mjs';
 import {config,seasons,blessings,events,location} from './config.mjs';
 import {Game,directions,hudDirection,towerStage} from './game.mjs';
-import {clamp,wrap,delta,horizontal,night,transform,equatorialOfDate} from './astronomy.mjs';
+import {compactStarSky,starLight,starOpacity,starSizeScale,clamp,wrap,delta,horizontal,night,transform,equatorialOfDate} from './astronomy.mjs';
 import {constellations,starById} from './catalog.mjs';
 import {Renderer} from './renderer.mjs';
 import {Audio} from './audio.mjs';
-import {load,persist,remember,seasonKeys} from './save.mjs';
+import {load,persist,remember,seasonKeys,starControls} from './save.mjs';
 import {groups,lore,patterns} from '../data/encyclopedia.mjs';
 import {emblems} from '../data/emblems.mjs';
 
@@ -131,10 +131,24 @@ function menu() {
     '<div class="about">'+location.name+'の実際の星空　｜　一晩 約'+Math.round(config.duration/60*10)/10+'分</div></div><div class="title-engraving">'+engraving()+'</div></div>';
 }
 const shell=(title,content,nav='')=>'<article class="dialog"><h1 id="screen-title" tabindex="-1">'+title+'</h1>'+content+'<nav class="links">'+nav+'</nav></article>';
+function updateStarPreview(){
+  const preview=$('star-preview');
+  if(!preview)return;
+  const compact=compactStarSky(view.clientWidth,view.clientHeight);
+  const scale=starSizeScale(compact,save.settings.starSize);
+  for(const dot of preview.querySelectorAll('[data-magnitude]')){
+    const star=starLight(Number(dot.dataset.magnitude),.25);
+    dot.style.width=dot.style.height=(star.size*scale*1.1)+'px';
+    dot.style.opacity=starOpacity(star.alpha,compact,save.settings.starBrightness);
+  }
+}
 function settings() {
   return shell('設定','<label>音量 <input id="volume" type="range" min="0" max="100" value="'+Math.round(save.settings.volume*100)+'"><output id="volume-val">'+Math.round(save.settings.volume*100)+'%</output></label>'+
     '<label><input id="mute" type="checkbox" '+(save.settings.mute?'checked':'')+'>ミュート</label>'+
     '<label>描画品質 <select id="quality"><option value="high">標準</option><option value="low" '+(save.settings.quality==='low'?'selected':'')+'>軽量</option></select></label>'+
+    '<fieldset class="star-settings"><legend>星の表示</legend>'+starControls.map(({key,label,min,max})=>
+      '<label>'+label+' <input id="'+key+'" type="range" min="'+min+'" max="'+max+'" step="5" value="'+save.settings[key]+'"><output id="'+key+'-val" for="'+key+'">'+save.settings[key]+'%</output></label>').join('')+
+    '<div id="star-preview" class="star-preview" aria-label="星の見え方プレビュー">'+[1,2,4].map(m=>'<span><i data-magnitude="'+m+'" aria-hidden="true"></i>'+m+'等星</span>').join('')+'</div></fieldset>'+
     (debug&&!link.available?'<h2>バランス確認</h2><label>1晩の秒数 <input id="debug-duration" type="number" min="35" max="600" value="'+config.duration+'"></label><label>封印維持秒数 <input id="debug-hold" type="number" step=".1" min=".2" max="4" value="'+config.alignment.hold+'"></label>':''),
     action('settingsBack','戻る'));
 }
@@ -215,7 +229,7 @@ function show(next,arg) {
   else if(mode==='help')screen.innerHTML=help();
   else if(mode==='book')screen.innerHTML=book();
   else if(mode==='entry')screen.innerHTML=entry(arg);
-  else if(mode==='settings')screen.innerHTML=settings();
+  else if(mode==='settings'){screen.innerHTML=settings();updateStarPreview();}
   else if(mode==='result'){screen.innerHTML=result();if(linkedRun)screen.querySelector('nav').before(linkPanel(link));}
   else if(mode==='bbs-prepare')screen.innerHTML=shell('連携プレイの準備','<p>'+seasons[pendingSeason].name+'の夜。矢印ボタンで操作できます。傾き操作はプレイ画面で有効にできます。</p>',action('bbs-start','防衛を開始',true)+action('menu','季節選択へ')+action('bbs-return','なかまひろばへ戻る'));
   else if(mode==='bbs-starting')screen.innerHTML=shell('開始を報告中','<p role="status">なかまひろばに接続しています。</p>');
@@ -246,6 +260,11 @@ screen.addEventListener('input',e=>{
   if(id==='volume'){save.settings.volume=Number(value)/100;$('volume-val').textContent=value+'%';}
   else if(id==='mute')save.settings.mute=checked;
   else if(id==='quality')save.settings.quality=value;
+  else if(starControls.some(control=>control.key===id)){
+    save.settings[id]=Number(value);
+    $(id+'-val').textContent=value+'%';
+    updateStarPreview();persistNow();return;
+  }
   else if(debug&&id==='debug-duration'&&+value>=35&&+value<=600){config.duration=+value;return;}
   else if(debug&&id==='debug-hold'&&+value>=.2&&+value<=4){config.alignment.hold=+value;return;}
   else return;
@@ -326,6 +345,7 @@ window.addEventListener('deviceorientation',e=>{
   sensor.beta=v;lastTilt=performance.now();
 });
 window.addEventListener('resize',()=>{
+  updateStarPreview();
   if(sensor&&sensor.angle!==orientationAngle()){sensor.base=null;sensor.beta=null;sensor.angle=orientationAngle();}
 });
 function updateInput(dt,c) {
@@ -374,7 +394,7 @@ function frame(now) {
       if(now-lastHUD>93){hud();lastHUD=now;}
     }
     if(c.w&&c.h&&(mode==='play'||mode!==lastPaintMode||now-lastPaintAt>95)){
-      renderer.render(g,c,mode==='play'?dt:0,mode==='menu'||mode==='help'||mode==='book'||mode==='entry');
+      renderer.render(g,c,mode==='play'?dt:0,mode==='menu'||mode==='help'||mode==='book'||mode==='entry',save.settings);
       lastPaintMode=mode;lastPaintAt=now;
     }
   }

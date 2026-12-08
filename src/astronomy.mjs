@@ -78,10 +78,10 @@ export function alignment(vectors, shape, target, camera, aperture, rule=config.
 export function compactStarSky(width,height) {
   return Math.min(width,height)<=600;
 }
-export function starOpacity(alpha,compact) {
-  return compact?1-(1-alpha)**4.2:alpha;
+export function starOpacity(alpha,compact,brightness=100) {
+  return 1-(1-alpha)**((compact?4.2:1)*brightness/100);
 }
-export const starSizeScale=compact=>compact?1.75:1;
+export const starSizeScale=(compact,size=100)=>(compact?2.8:1)*size/100;
 
 export function starLight(m,bv) {
   const f=10**(-.4*m), t=bv??.55;
