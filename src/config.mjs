@@ -13,12 +13,12 @@ export const config = {
   alignment: { yaw:7, pitch:6, rms:.127, perStar:.165, fraction:.75, minimum:2, hold:1.1, grace:.10, aperture:.91, raised:1 },
   tower: { max:100, stages:[75,50,25,1], influence:6, distance:58, gem:11 },
   enemies: [
-    { name:'通常型', hp:5, flight:11, dmg:13, size:.83, color:'#ff914e' },
-    { name:'高速型', hp:3, flight:8, dmg:11, size:.64, color:'#82d8ff' },
-    { name:'高耐久型', hp:8, flight:12, dmg:16, size:1.07, color:'#c294ff' },
-    { name:'大型型', hp:11, flight:15, dmg:22, size:1.5, color:'#ff6042' }
+    { name:'通常型', hp:5, flight:11, dmg:23, size:.83, color:'#ff914e' },
+    { name:'高速型', hp:3, flight:8, dmg:18, size:.64, color:'#82d8ff' },
+    { name:'高耐久型', hp:8, flight:12, dmg:28, size:1.07, color:'#c294ff' },
+    { name:'大型型', hp:11, flight:15, dmg:35, size:1.5, color:'#ff6042' }
   ],
-  boss: { at:165, warning:5, hp:45, hpReduction:30, damage:65, damageReduction:40, flight:23, color:'#fd4c47', minHeight:8 },
+  boss: { at:165, warning:5, hp:45, hpReduction:30, damage:80, damageReduction:55, flight:23, color:'#fd4c47', minHeight:8 },
   eventCount:[1,3], eventWindow:[48,144], eventGap:25,
   scores:{ kill:95, repeatKill:0, seal:620, early:260, bossKill:650, bossSeal:2300, hp:2, event:100 },
   limits:{ damage:2.5, ward:.48, slow:.32, hold:.44, speed:.75, extra:.45, aim:15, fire:.32, grace:6, regen:.8, tracking:.65, pierce:.5 }

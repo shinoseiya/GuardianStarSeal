@@ -148,8 +148,9 @@ export class Game {
     const {c,index,type}=e;
     c.enemy=null;
     if(!defeated){
-      this.hp[index]=Math.max(0,this.hp[index]-Math.round(type.dmg*(1-this.effect('ward'))));
-      this.notify('damage',{index,hp:this.hp[index]});
+      const before=this.hp[index];
+      this.hp[index]=Math.max(0,before-Math.round(type.dmg*(1-this.effect('ward'))));
+      this.notify('damage',{index,hp:this.hp[index],amount:Math.round(before-this.hp[index]),boss:Boolean(c.boss)});
       if(this.hp[index]===0){this.finish('loss');return;}
     } else {
       this.kills++;

@@ -203,7 +203,7 @@ test('Events are spaced, gated, and do not overlap boss phase',()=>{
   assert.ok(emitted.length>=1&&emitted.length<=3&&emitted.every(([s])=>s>=48&&s<165));
 });
 test('Boss scale snapshots seal outcomes and all four seasons have a source near dawn',()=>{
-  assert.deepEqual([bossStats(0).hp,bossStats(1).hp,bossStats(.5).dmg],[45,15,45]);
+  assert.deepEqual([bossStats(0).hp,bossStats(1).hp,bossStats(.5).dmg],[45,15,53]);
   for(const key of Object.keys(seasons)){
     const g=create(key);
     const a=g.ordinary[0],b=g.ordinary[1];
@@ -220,6 +220,26 @@ test('Boss scale snapshots seal outcomes and all four seasons have a source near
     g.seal(boss);g.elapsed=g.duration-.02;g.step(.03);
     assert.equal(g.result,'complete');
   }
+});
+test('Unattended autumn and winter towers fall before 04:00 on representative waves',()=>{
+  for(const [season,seed] of [['autumn',112],['autumn',201],['winter',112],['winter',578]]){
+    const g=new Game(season,()=>{},seeded(seed));
+    const cutoff=Date.parse(seasons[season].date+'T04:00:00+09:00')+86400000;
+    while(!g.result&&g.ms<cutoff)g.step(.22);
+    assert.equal(g.result,'loss',season+' '+seed);
+    assert.ok(g.ms<cutoff);
+  }
+});
+test('An unsealed boss wave removes 80 HP from the impacted tower, subject to wards',()=>{
+  const notices=[];
+  const g=create('winter',(type,data)=>{if(type==='damage')notices.push(data);});
+  g.resolve({c:{boss:true},index:2,type:bossStats(0)},false);
+  assert.deepEqual(g.hp,[100,100,20,100]);
+  assert.deepEqual(notices[0],{index:2,hp:20,amount:80,boss:true});
+  g.effects.push({key:'ward',value:.17,until:Infinity});
+  g.resolve({c:{boss:true},index:3,type:bossStats(0)},false);
+  assert.equal(g.hp[3],34);
+  assert.equal(bossStats(1).dmg,25);
 });
 test('Dawn victory, damage defeat, and repeated kills do not farm score',()=>{
   const win=create();win.elapsed=win.duration-.01;win.step(.03);assert.equal(win.result,'win');assert.equal(win.points,800);

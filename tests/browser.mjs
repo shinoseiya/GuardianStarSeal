@@ -104,6 +104,9 @@ try{
  const persisted=await ev('JSON.parse(localStorage.getItem("starward.progress"))');
  assert.equal(persisted.kills,1);
  assert.ok(Object.keys(persisted.stars).length>=1);
+ await ev(`(async()=>{const {bossStats}=await import("./src/game.mjs");starward.game.resolve({c:{boss:true},index:0,type:bossStats(0)},false);})()`);
+ assert.equal(await ev('starward.game.hp[0]'),20);
+ assert.ok(await ev('document.querySelector("#notice").textContent.includes("耐久 −80")'));
  await ev('starward.game.finish("win")');
  assert.equal((await metrics()).mode,'夜明け・防衛成功');
  await shot('result-portrait');

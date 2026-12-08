@@ -61,7 +61,7 @@ function notify(type,detail) {
   switch(type){
     case 'warning':tell('早見盤に異常な光',2.4);break;
     case 'spawn':tell('魔物が結界塔へ接近',2.1);break;
-    case 'damage':tell(directions[detail.index]+'の結界塔が被弾',2.6);break;
+    case 'damage':tell(directions[detail.index]+'の結界塔 '+(detail.boss?'大魔物が直撃':'被弾')+'　耐久 −'+detail.amount,2.6);break;
     case 'sunken':tell(detail.name+'の主要な星が地平線へ沈んだ',2.4);break;
     case 'bossWarning':tell('大魔物の予兆　早見盤を確認',4);break;
     case 'bossSpawn':tell('大魔物襲来',4);break;
